@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#6366f1" />
+  <meta name="description" content="AttendIQ — Smart attendance tracker with AI. Stay above 75%, plan holidays, track assignments." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>AttendIQ — Smart Attendance Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header id="app-header">
+  <div class="header-left">
+    <div class="logo-wrap">
+      <div class="logo-icon"><i class="fas fa-graduation-cap"></i></div>
+      <span class="logo-text">Attend<span class="logo-iq">IQ</span></span>
+    </div>
+  </div>
+  <div class="header-center">
+    <div class="quick-share-bar">
+      <i class="fas fa-bolt quick-share-icon"></i>
+      <input type="text" id="quick-share-input" placeholder="Paste WhatsApp message or notice text…" autocomplete="off" />
+      <button id="quick-share-btn" class="quick-share-submit" title="Analyze message"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </div>
+  <div class="header-right">
+    <button id="notice-upload-btn" class="icon-btn" title="Upload Notice / Photo">
+      <i class="fas fa-camera"></i>
+    </button>
+    <button id="chat-toggle" class="icon-btn ai-btn" title="AI Assistant">
+      <i class="fas fa-robot"></i>
+      <span class="ai-badge">AI</span>
+    </button>
+  </div>
+</header>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main id="app-main">
+
+  <!-- DASHBOARD VIEW -->
+  <section id="view-dashboard" class="view active" data-view="dashboard">
+    <div class="view-inner">
+      <!-- Overall Ring + Stats -->
+      <div class="dashboard-hero">
+        <div class="overall-ring-wrap">
+          <svg id="overall-ring-svg" viewBox="0 0 120 120" class="progress-ring">
+            <defs>
+              <linearGradient id="ring-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#6366f1"/>
+                <stop offset="100%" style="stop-color:#06b6d4"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="60" cy="60" r="50"/>
+            <circle id="overall-ring" class="ring-fg" cx="60" cy="60" r="50"
+              stroke="url(#ring-gradient)"
+              stroke-dasharray="314"
+              stroke-dashoffset="314"
+              transform="rotate(-90 60 60)"/>
+          </svg>
+          <div class="ring-label">
+            <span id="overall-pct" class="ring-pct">0%</span>
+            <span class="ring-sub">Overall</span>
+          </div>
+        </div>
+        <div id="quick-stats" class="quick-stats-grid">
+          <div class="stat-card"><span class="stat-val" id="stat-subjects">0</span><span class="stat-label">Subjects</span></div>
+          <div class="stat-card"><span class="stat-val" id="stat-classes">0</span><span class="stat-label">Classes Held</span></div>
+          <div class="stat-card"><span class="stat-val" id="stat-days-left">0</span><span class="stat-label">Days Left</span></div>
+          <div class="stat-card"><span class="stat-val" id="stat-at-risk">0</span><span class="stat-label">At Risk</span></div>
+        </div>
+      </div>
+
+      <!-- Today's Schedule -->
+      <div class="section-header">
+        <h2><i class="fas fa-calendar-day"></i> Today's Classes</h2>
+        <span id="today-date-label" class="today-badge"></span>
+      </div>
+      <div id="today-schedule" class="today-schedule-list"></div>
+
+      <!-- Subject Cards -->
+      <div class="section-header">
+        <h2><i class="fas fa-book-open"></i> Subjects</h2>
+        <button id="dash-add-subject-btn" class="btn-ghost-sm"><i class="fas fa-plus"></i> Add</button>
+      </div>
+      <div id="subject-cards" class="subject-cards-grid"></div>
+
+      <!-- Upcoming Assignments Widget -->
+      <div class="section-header">
+        <h2><i class="fas fa-tasks"></i> Upcoming Assignments</h2>
+        <button class="btn-ghost-sm" onclick="AttendIQ.router.navigate('assignments')">View All</button>
+      </div>
+      <div id="dashboard-assignments" class="dashboard-assignments"></div>
+    </div>
+  </section>
+
+  <!-- MARK ATTENDANCE VIEW -->
+  <section id="view-attendance" class="view" data-view="attendance">
+    <div class="view-inner">
+      <div class="att-header">
+        <button id="att-prev-day" class="nav-arrow"><i class="fas fa-chevron-left"></i></button>
+        <div class="att-date-wrap">
+          <input type="date" id="att-date-picker" />
+          <div id="att-day-label" class="att-day-label"></div>
+        </div>
+        <button id="att-next-day" class="nav-arrow"><i class="fas fa-chevron-right"></i></button>
+      </div>
+      <div id="att-holiday-banner" class="holiday-banner hidden">
+        <i class="fas fa-umbrella-beach"></i>
+        <span id="att-holiday-name">Holiday</span>
+      </div>
+      <div class="att-bulk-actions">
+        <button id="att-bulk-present" class="btn-bulk present"><i class="fas fa-check-double"></i> All Present</button>
+        <button id="att-bulk-absent" class="btn-bulk absent"><i class="fas fa-times"></i> All Absent</button>
+        <button id="att-mark-holiday-btn" class="btn-bulk holiday"><i class="fas fa-umbrella-beach"></i> Mark Holiday</button>
+      </div>
+      <div id="att-class-list" class="att-class-list"></div>
+    </div>
+  </section>
+
+  <!-- CALENDAR VIEW -->
+  <section id="view-calendar" class="view" data-view="calendar">
+    <div class="view-inner">
+      <div class="cal-header">
+        <button id="calendar-prev" class="nav-arrow"><i class="fas fa-chevron-left"></i></button>
+        <h2 id="calendar-month-label" class="cal-month-title"></h2>
+        <button id="calendar-next" class="nav-arrow"><i class="fas fa-chevron-right"></i></button>
+      </div>
+      <div class="calendar-weekdays">
+        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+      </div>
+      <div id="calendar-grid" class="calendar-grid"></div>
+      <div class="calendar-legend">
+        <span class="legend-item"><span class="legend-dot present"></span>Present</span>
+        <span class="legend-item"><span class="legend-dot absent"></span>Absent</span>
+        <span class="legend-item"><span class="legend-dot holiday"></span>Holiday</span>
+        <span class="legend-item"><span class="legend-dot cancelled"></span>Cancelled</span>
+        <span class="legend-item"><span class="legend-dot upcoming"></span>Upcoming</span>
+      </div>
+      <div id="calendar-day-detail" class="cal-day-detail hidden"></div>
+
+      <!-- Holiday Planner -->
+      <div class="section-header" style="margin-top:24px">
+        <h2><i class="fas fa-plane"></i> Holiday Planner</h2>
+      </div>
+      <div class="holiday-planner-card glass-card">
+        <div class="planner-row">
+          <label>Subject</label>
+          <select id="planner-subject" class="select-input"></select>
+        </div>
+        <div class="planner-row">
+          <label>Classes I want to skip</label>
+          <div class="planner-slider-wrap">
+            <input type="range" id="planner-skip-slider" min="0" max="20" value="0" />
+            <span id="planner-skip-val">0</span>
+          </div>
+        </div>
+        <div id="planner-result" class="planner-result"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TIMETABLE VIEW -->
+  <section id="view-timetable" class="view" data-view="timetable">
+    <div class="view-inner">
+      <div class="tt-controls">
+        <div class="tt-group-wrap">
+          <label>My Batch</label>
+          <select id="tt-group-selector" class="select-input"></select>
+        </div>
+        <button id="tt-add-btn" class="btn-primary-sm"><i class="fas fa-plus"></i> Add Class</button>
+      </div>
+      <div class="tt-scroll-wrap">
+        <div id="tt-grid" class="tt-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASSIGNMENTS VIEW -->
+  <section id="view-assignments" class="view" data-view="assignments">
+    <div class="view-inner">
+      <div class="asgn-header">
+        <div class="asgn-view-toggle" id="asgn-view-toggle">
+          <button class="toggle-btn active" data-view="board"><i class="fas fa-columns"></i> Board</button>
+          <button class="toggle-btn" data-view="list"><i class="fas fa-list"></i> List</button>
+        </div>
+        <button id="asgn-add-btn" class="btn-primary-sm"><i class="fas fa-plus"></i> Add</button>
+      </div>
+      <div id="asgn-board" class="asgn-board"></div>
+      <div id="asgn-list" class="asgn-list hidden"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS VIEW -->
+  <section id="view-settings" class="view" data-view="settings">
+    <div class="view-inner">
+      <h2 class="settings-title"><i class="fas fa-cog"></i> Settings</h2>
+
+      <div class="settings-section glass-card">
+        <h3><i class="fas fa-user"></i> Profile</h3>
+        <div class="form-group"><label>Your Name</label><input type="text" id="settings-name" placeholder="e.g. Rohit" /></div>
+        <div class="form-group"><label>College</label><input type="text" id="settings-college" placeholder="e.g. ABC Engineering College" /></div>
+        <div class="form-group"><label>Semester</label><input type="text" id="settings-semester" placeholder="e.g. 4th Semester" /></div>
+      </div>
+
+      <div class="settings-section glass-card">
+        <h3><i class="fas fa-calendar-alt"></i> Semester Dates</h3>
+        <div class="form-row">
+          <div class="form-group"><label>Start Date</label><input type="date" id="settings-sem-start" /></div>
+          <div class="form-group"><label>End Date</label><input type="date" id="settings-sem-end" /></div>
+        </div>
+        <div class="form-group">
+          <label>Attendance Threshold: <strong id="threshold-display">75</strong>%</label>
+          <input type="range" id="settings-threshold" min="50" max="90" value="75" />
+        </div>
+        <div class="form-group">
+          <label>My Batch / Group</label>
+          <select id="settings-my-group" class="select-input"></select>
+        </div>
+      </div>
+
+      <div class="settings-section glass-card">
+        <h3><i class="fas fa-book"></i> Subjects <button id="settings-add-subject-btn" class="btn-ghost-sm"><i class="fas fa-plus"></i></button></h3>
+        <div id="settings-subjects-list" class="settings-list"></div>
+      </div>
+
+      <div class="settings-section glass-card">
+        <h3><i class="fas fa-users"></i> Groups / Batches <button id="settings-add-group-btn" class="btn-ghost-sm"><i class="fas fa-plus"></i></button></h3>
+        <div id="settings-groups-list" class="settings-list"></div>
+      </div>
+
+      <div class="settings-section glass-card">
+        <h3><i class="fas fa-umbrella-beach"></i> Planned Holidays <button id="settings-add-holiday-btn" class="btn-ghost-sm"><i class="fas fa-plus"></i></button></h3>
+        <div id="settings-holidays-list" class="settings-list"></div>
+      </div>
+
+      <div class="settings-section glass-card">
+        <h3><i class="fas fa-robot"></i> AI Assistant (Gemini)</h3>
+        <div class="form-group">
+          <label>Gemini API Key</label>
+          <div class="api-key-wrap">
+            <input type="password" id="settings-api-key" placeholder="Paste your Gemini API key here" />
+            <button id="api-key-toggle" class="icon-btn-sm"><i class="fas fa-eye"></i></button>
+          </div>
+        </div>
+        <details class="api-instructions">
+          <summary>How to get a free Gemini API key?</summary>
+          <ol>
+            <li>Go to <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></li>
+            <li>Sign in with your Google account</li>
+            <li>Click "Create API Key"</li>
+            <li>Copy the key and paste it above</li>
+            <li>It's <strong>free</strong> with generous daily limits!</li>
+          </ol>
+        </details>
+        <button id="settings-save-api-btn" class="btn-primary-sm"><i class="fas fa-save"></i> Save Key</button>
+      </div>
+
+      <div class="settings-section glass-card">
+        <h3><i class="fas fa-database"></i> Data Management</h3>
+        <div class="settings-actions">
+          <button id="settings-export-btn" class="btn-secondary"><i class="fas fa-download"></i> Export Backup</button>
+          <button id="settings-import-btn" class="btn-secondary"><i class="fas fa-upload"></i> Import Backup</button>
+          <input type="file" id="settings-import-file" accept=".json" style="display:none" />
+          <button id="settings-reset-btn" class="btn-danger"><i class="fas fa-trash"></i> Reset All Data</button>
+        </div>
+      </div>
+
+      <div class="settings-section glass-card">
+        <h3><i class="fas fa-mobile-alt"></i> Install App</h3>
+        <p class="settings-hint">Install AttendIQ on your home screen for a native app experience.</p>
+        <button id="settings-install-btn" class="btn-primary-sm"><i class="fas fa-download"></i> Install AttendIQ</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== BOTTOM NAV ===== -->
+<nav id="bottom-nav">
+  <button class="nav-btn active" data-tab="dashboard" id="tab-dashboard">
+    <i class="fas fa-home"></i><span>Home</span>
+  </button>
+  <button class="nav-btn" data-tab="attendance" id="tab-attendance">
+    <i class="fas fa-check-circle"></i><span>Mark</span>
+  </button>
+  <button class="nav-btn" data-tab="calendar" id="tab-calendar">
+    <i class="fas fa-calendar"></i><span>Calendar</span>
+  </button>
+  <button class="nav-btn" data-tab="timetable" id="tab-timetable">
+    <i class="fas fa-table"></i><span>Timetable</span>
+  </button>
+  <button class="nav-btn" data-tab="assignments" id="tab-assignments">
+    <i class="fas fa-tasks"></i><span>Tasks</span>
+  </button>
+  <button class="nav-btn" data-tab="settings" id="tab-settings">
+    <i class="fas fa-cog"></i><span>Settings</span>
+  </button>
+</nav>
+
+<!-- ===== AI CHAT PANEL ===== -->
+<div id="chat-panel" class="chat-panel">
+  <div class="chat-panel-header">
+    <div class="chat-title">
+      <div class="ai-avatar"><i class="fas fa-robot"></i></div>
+      <div>
+        <div class="chat-name">AttendIQ AI</div>
+        <div class="chat-status" id="chat-status">Ready to help</div>
+      </div>
+    </div>
+    <button id="chat-close-btn" class="icon-btn"><i class="fas fa-times"></i></button>
+  </div>
+  <div id="chat-messages" class="chat-messages"></div>
+  <div class="chat-input-area">
+    <button id="chat-attach-btn" class="icon-btn-sm" title="Attach image/notice"><i class="fas fa-paperclip"></i></button>
+    <input type="file" id="chat-image-input" accept="image/*,application/pdf" style="display:none" />
+    <input type="text" id="chat-input" placeholder="Ask anything about your attendance…" />
+    <button id="chat-send-btn" class="chat-send-btn"><i class="fas fa-paper-plane"></i></button>
+  </div>
+</div>
+<div id="chat-backdrop" class="chat-backdrop hidden"></div>
+
+<!-- ===== MODALS ===== -->
+<div id="modal-overlay" class="modal-overlay hidden">
+
+  <!-- Add Subject Modal -->
+  <div id="modal-add-subject" class="modal hidden">
+    <div class="modal-header">
+      <h3><i class="fas fa-book"></i> Add Subject</h3>
+      <button class="modal-close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>Subject Name *</label><input type="text" id="subject-name-input" placeholder="e.g. Mathematics" /></div>
+      <div class="form-group"><label>Subject Code</label><input type="text" id="subject-code-input" placeholder="e.g. MA201" /></div>
+      <div class="form-group">
+        <label>Color</label>
+        <div class="color-picker-row" id="subject-color-picker">
+          <span class="color-swatch selected" data-color="#6366f1" style="background:#6366f1"></span>
+          <span class="color-swatch" data-color="#06b6d4" style="background:#06b6d4"></span>
+          <span class="color-swatch" data-color="#8b5cf6" style="background:#8b5cf6"></span>
+          <span class="color-swatch" data-color="#f59e0b" style="background:#f59e0b"></span>
+          <span class="color-swatch" data-color="#10b981" style="background:#10b981"></span>
+          <span class="color-swatch" data-color="#f43f5e" style="background:#f43f5e"></span>
+          <span class="color-swatch" data-color="#ec4899" style="background:#ec4899"></span>
+          <span class="color-swatch" data-color="#14b8a6" style="background:#14b8a6"></span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost modal-cancel">Cancel</button>
+      <button id="subject-save-btn" class="btn-primary">Add Subject</button>
+    </div>
+  </div>
+
+  <!-- Add Holiday Modal -->
+  <div id="modal-add-holiday" class="modal hidden">
+    <div class="modal-header">
+      <h3><i class="fas fa-umbrella-beach"></i> Add Holiday</h3>
+      <button class="modal-close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>Holiday Name *</label><input type="text" id="holiday-name-input" placeholder="e.g. Diwali Break" /></div>
+      <div class="form-row">
+        <div class="form-group"><label>Start Date *</label><input type="date" id="holiday-start-input" /></div>
+        <div class="form-group"><label>End Date *</label><input type="date" id="holiday-end-input" /></div>
+      </div>
+      <div class="form-group">
+        <label>Type</label>
+        <select id="holiday-type-input" class="select-input">
+          <option value="planned">Planned (Institution)</option>
+          <option value="unplanned">Unplanned (Sudden)</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost modal-cancel">Cancel</button>
+      <button id="holiday-save-btn" class="btn-primary">Add Holiday</button>
+    </div>
+  </div>
+
+  <!-- Add Assignment Modal -->
+  <div id="modal-add-assignment" class="modal hidden">
+    <div class="modal-header">
+      <h3><i class="fas fa-tasks"></i> Add Assignment</h3>
+      <button class="modal-close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>Title *</label><input type="text" id="asgn-title" placeholder="e.g. Math Problem Set" /></div>
+      <div class="form-group"><label>Subject</label><select id="asgn-subject" class="select-input"></select></div>
+      <div class="form-row">
+        <div class="form-group"><label>Due Date *</label><input type="date" id="asgn-due-date" /></div>
+        <div class="form-group"><label>Due Time</label><input type="time" id="asgn-due-time" value="23:59" /></div>
+      </div>
+      <div class="form-group">
+        <label>Priority</label>
+        <select id="asgn-priority" class="select-input">
+          <option value="high">🔴 High</option>
+          <option value="medium" selected>🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Notes</label><textarea id="asgn-description" rows="3" placeholder="Optional notes…"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost modal-cancel">Cancel</button>
+      <button id="asgn-save-btn" class="btn-primary">Add Assignment</button>
+    </div>
+  </div>
+
+  <!-- Add Timetable Entry Modal -->
+  <div id="modal-add-timetable" class="modal hidden">
+    <div class="modal-header">
+      <h3><i class="fas fa-clock"></i> Add Class</h3>
+      <button class="modal-close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Day *</label>
+        <select id="tt-day-input" class="select-input">
+          <option value="Monday">Monday</option><option value="Tuesday">Tuesday</option>
+          <option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option>
+          <option value="Friday">Friday</option><option value="Saturday">Saturday</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Time Slot *</label><input type="time" id="tt-slot-input" value="09:00" /></div>
+      <div class="form-group"><label>Subject *</label><select id="tt-subject-input" class="select-input"></select></div>
+      <div class="form-group">
+        <label>Group (leave blank for all)</label>
+        <select id="tt-group-input" class="select-input">
+          <option value="">All Batches</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost modal-cancel">Cancel</button>
+      <button id="tt-save-btn" class="btn-primary">Add Class</button>
+    </div>
+  </div>
+
+  <!-- Notice Upload Modal -->
+  <div id="modal-notice-upload" class="modal hidden">
+    <div class="modal-header">
+      <h3><i class="fas fa-camera"></i> Analyze Notice</h3>
+      <button class="modal-close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div id="notice-drop-zone" class="notice-drop-zone">
+        <i class="fas fa-cloud-upload-alt drop-icon"></i>
+        <p>Drop image or PDF here</p>
+        <p class="drop-hint">or click to browse · or paste (Ctrl+V)</p>
+        <input type="file" id="notice-file-input" accept="image/*,application/pdf" style="display:none" />
+      </div>
+      <div id="notice-preview-area" class="hidden">
+        <img id="notice-preview-img" src="" alt="Notice preview" style="max-width:100%;border-radius:8px;margin-bottom:12px" />
+      </div>
+      <div class="form-group" style="margin-top:12px">
+        <label>Or paste text directly</label>
+        <textarea id="notice-text-input" rows="4" placeholder="Paste notice text or WhatsApp message here…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost modal-cancel">Cancel</button>
+      <button id="notice-analyze-btn" class="btn-primary"><i class="fas fa-magic"></i> Analyze with AI</button>
+    </div>
+  </div>
+
+  <!-- Notice Preview / Confirm Modal -->
+  <div id="modal-notice-preview" class="modal hidden">
+    <div class="modal-header">
+      <h3><i class="fas fa-magic"></i> AI Detected</h3>
+      <button class="modal-close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p id="notice-summary" class="notice-summary"></p>
+      <div id="notice-actions-list" class="notice-actions-list"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost modal-cancel">Cancel</button>
+      <button id="notice-apply-btn" class="btn-primary"><i class="fas fa-check"></i> Apply Selected</button>
+    </div>
+  </div>
+
+  <!-- Mark Holiday Modal -->
+  <div id="modal-mark-holiday" class="modal hidden">
+    <div class="modal-header">
+      <h3><i class="fas fa-umbrella-beach"></i> Mark as Holiday</h3>
+      <button class="modal-close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>Holiday Name</label><input type="text" id="mark-holiday-name" placeholder="e.g. Sudden Holiday" /></div>
+      <div class="form-group">
+        <label>Type</label>
+        <select id="mark-holiday-type" class="select-input">
+          <option value="planned">Planned</option>
+          <option value="unplanned" selected>Unplanned</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost modal-cancel">Cancel</button>
+      <button id="mark-holiday-save-btn" class="btn-primary">Mark Holiday</button>
+    </div>
+  </div>
+
+</div><!-- end modal-overlay -->
+
+<!-- ===== TOAST ===== -->
+<div id="toast-container" class="toast-container"></div>
+
+<!-- ===== SCRIPTS ===== -->
+<script src="charts.js"></script>
+<script src="app.js"></script>
+<script src="assignments.js"></script>
+<script src="ai.js"></script>
+</body>
+</html>
