@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#6366f1" />
   <meta name="description" content="AttendIQ — Smart attendance tracker with AI. Stay above 75%, plan holidays, track assignments." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -28,7 +28,7 @@
   <div class="header-center">
     <div class="quick-share-bar">
       <i class="fas fa-bolt quick-share-icon"></i>
-      <input type="text" id="quick-share-input" placeholder="Paste WhatsApp message or notice text…" autocomplete="off" />
+      <input type="text" id="quick-share-input" placeholder="Paste WhatsApp message or notice text…" autocomplete="off" inputmode="text" enterkeyhint="send" />
       <button id="quick-share-btn" class="quick-share-submit" title="Analyze message"><i class="fas fa-paper-plane"></i></button>
     </div>
   </div>
@@ -176,6 +176,10 @@
           <label>My Batch</label>
           <select id="tt-group-selector" class="select-input"></select>
         </div>
+        <div class="tt-mode-toggle" id="tt-mode-toggle">
+          <button class="tt-mode-btn active" data-mode="view">View</button>
+          <button class="tt-mode-btn" data-mode="edit">Edit</button>
+        </div>
         <button id="tt-add-btn" class="btn-primary-sm"><i class="fas fa-plus"></i> Add Class</button>
       </div>
       <div class="tt-scroll-wrap">
@@ -196,6 +200,23 @@
       </div>
       <div id="asgn-board" class="asgn-board"></div>
       <div id="asgn-list" class="asgn-list hidden"></div>
+    </div>
+  </section>
+
+  <!-- SYLLABUS VIEW -->
+  <section id="view-syllabus" class="view" data-view="syllabus">
+    <div class="view-inner">
+      <div class="syllabus-header">
+        <h2 class="section-title"><i class="fas fa-book-open"></i> Syllabus Tracker</h2>
+      </div>
+      <div class="syllabus-overall glass-card">
+        <div class="syllabus-overall-label">Overall Completion</div>
+        <div class="syllabus-overall-bar-wrap">
+          <div id="syllabus-overall-bar" class="syllabus-overall-bar"></div>
+        </div>
+        <div id="syllabus-overall-pct" class="syllabus-overall-pct">0%</div>
+      </div>
+      <div id="syllabus-subjects" class="syllabus-subjects"></div>
     </div>
   </section>
 
@@ -301,6 +322,9 @@
   <button class="nav-btn" data-tab="assignments" id="tab-assignments">
     <i class="fas fa-tasks"></i><span>Tasks</span>
   </button>
+  <button class="nav-btn" data-tab="syllabus" id="tab-syllabus">
+    <i class="fas fa-book-open"></i><span>Syllabus</span>
+  </button>
   <button class="nav-btn" data-tab="settings" id="tab-settings">
     <i class="fas fa-cog"></i><span>Settings</span>
   </button>
@@ -322,7 +346,7 @@
   <div class="chat-input-area">
     <button id="chat-attach-btn" class="icon-btn-sm" title="Attach image/notice"><i class="fas fa-paperclip"></i></button>
     <input type="file" id="chat-image-input" accept="image/*,application/pdf" style="display:none" />
-    <input type="text" id="chat-input" placeholder="Ask anything about your attendance…" />
+    <input type="text" id="chat-input" placeholder="Ask anything about your attendance…" inputmode="text" enterkeyhint="send" autocomplete="off" />
     <button id="chat-send-btn" class="chat-send-btn"><i class="fas fa-paper-plane"></i></button>
   </div>
 </div>
@@ -510,6 +534,17 @@
     </div>
   </div>
 
+  <!-- Modal: Add Syllabus Topic -->
+  <div id="modal-add-topic" class="modal hidden">
+    <div class="modal-header"><h3><i class="fas fa-book"></i> Add Topic</h3><button class="modal-close"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Subject</label><select id="topic-subject" class="select-input"></select></div>
+      <div class="form-group"><label>Unit / Module Name</label><input type="text" id="topic-unit" class="text-input" placeholder="e.g. Unit 1: Linear Algebra" /></div>
+      <div class="form-group"><label>Topic Name</label><input type="text" id="topic-name" class="text-input" placeholder="e.g. Matrix Operations" /></div>
+    </div>
+    <div class="modal-footer"><button class="btn-ghost modal-cancel">Cancel</button><button id="topic-save-btn" class="btn-primary">Add Topic</button></div>
+  </div>
+
 </div><!-- end modal-overlay -->
 
 <!-- ===== TOAST ===== -->
@@ -517,6 +552,7 @@
 
 <!-- ===== SCRIPTS ===== -->
 <script src="charts.js"></script>
+<script src="syllabus.js"></script>
 <script src="app.js"></script>
 <script src="assignments.js"></script>
 <script src="ai.js"></script>

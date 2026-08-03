@@ -67,7 +67,18 @@ body {
 }
 img { max-width: 100%; display: block; }
 button { cursor: pointer; border: none; background: none; font-family: inherit; color: inherit; }
-input, select, textarea { font-family: inherit; color: inherit; }
+input, select, textarea {
+  font-family: inherit; color: inherit;
+  /* 16px minimum prevents iOS auto-zoom on focus which blocks keyboard */
+  font-size: 16px;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+}
+/* Prevent tap delay and double-tap zoom on all interactive elements */
+button, a, label, .att-status-btn, .nav-btn, .toggle-btn, .cal-day {
+  touch-action: manipulation;
+}
 a { color: var(--accent-2); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
@@ -155,8 +166,12 @@ a:hover { text-decoration: underline; }
 .quick-share-icon { color: var(--accent); font-size: 13px; }
 #quick-share-input {
   flex: 1; background: transparent; border: none; outline: none;
-  font-size: 13px; color: var(--text-primary);
-  padding: 8px 0;
+  font-size: 16px; color: var(--text-primary);
+  padding: 10px 0;
+  touch-action: manipulation;
+  /* Ensure tapping always shows keyboard */
+  -webkit-user-select: text;
+  user-select: text;
 }
 #quick-share-input::placeholder { color: var(--text-muted); }
 .quick-share-submit {
@@ -747,9 +762,12 @@ input[type=range] {
 }
 #chat-input {
   flex: 1; background: var(--bg-input); border: 1px solid var(--border);
-  border-radius: var(--radius-full); padding: 9px 16px;
-  font-size: 13px; color: var(--text-primary); outline: none;
+  border-radius: var(--radius-full); padding: 10px 16px;
+  font-size: 16px; color: var(--text-primary); outline: none;
   transition: border-color var(--transition);
+  touch-action: manipulation;
+  -webkit-user-select: text;
+  user-select: text;
 }
 #chat-input:focus { border-color: var(--border-active); }
 .chat-send-btn {
@@ -830,9 +848,182 @@ input[type=range] {
   .chat-panel { max-width: 400px; }
 }
 
+/* ============================================================
+   SYLLABUS TRACKER
+   ============================================================ */
+.syllabus-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.syllabus-overall { display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 16px; }
+.syllabus-overall-label { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.syllabus-overall-bar-wrap {
+  flex: 1; height: 10px; background: rgba(255,255,255,0.06);
+  border-radius: var(--radius-full); overflow: hidden;
+}
+.syllabus-overall-bar {
+  height: 100%; width: 0; background: var(--accent-grad);
+  border-radius: var(--radius-full); transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+}
+.syllabus-overall-pct { font-size: 16px; font-weight: 700; color: var(--accent); min-width: 45px; text-align: right; }
+
+.syllabus-subjects { display: flex; flex-direction: column; gap: 12px; }
+.syllabus-subject-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-md); overflow: hidden;
+  border-left: 3px solid var(--accent);
+}
+.syllabus-subject-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; cursor: pointer;
+  transition: background var(--transition);
+}
+.syllabus-subject-header:hover { background: var(--bg-card-hover); }
+.syllabus-subject-name { font-weight: 600; font-size: 14px; }
+.syllabus-subject-progress { display: flex; align-items: center; gap: 10px; }
+.syllabus-mini-bar-wrap {
+  width: 80px; height: 6px; background: rgba(255,255,255,0.06);
+  border-radius: var(--radius-full); overflow: hidden;
+}
+.syllabus-mini-bar {
+  height: 100%; background: var(--safe); border-radius: var(--radius-full);
+  transition: width 0.6s ease;
+}
+.syllabus-mini-pct { font-size: 12px; color: var(--text-secondary); min-width: 32px; text-align: right; }
+.syllabus-subject-toggle { color: var(--text-muted); font-size: 12px; transition: transform 0.3s; }
+.syllabus-subject-toggle.open { transform: rotate(180deg); }
+
+.syllabus-topics {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.4,0,0.2,1);
+  border-top: 1px solid transparent;
+}
+.syllabus-topics.open {
+  max-height: 1000px;
+  border-top-color: var(--border);
+}
+
+.syllabus-unit {
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.syllabus-unit-name {
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 0;
+}
+
+.syllabus-topic {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.03);
+  transition: background var(--transition);
+}
+.syllabus-topic:hover { background: rgba(255,255,255,0.03); }
+.syllabus-topic:last-child { border-bottom: none; }
+
+.topic-status-btn {
+  width: 24px; height: 24px; border-radius: 6px;
+  border: 2px solid var(--border); background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; cursor: pointer; transition: all 0.2s;
+  flex-shrink: 0;
+}
+.topic-status-btn.not-started { border-color: var(--text-muted); color: transparent; }
+.topic-status-btn.in-progress { border-color: var(--warning); background: rgba(245,158,11,0.15); color: var(--warning); }
+.topic-status-btn.completed { border-color: var(--safe); background: rgba(16,185,129,0.15); color: var(--safe); }
+
+.topic-name { flex: 1; font-size: 13px; }
+.topic-name.completed { text-decoration: line-through; color: var(--text-muted); }
+
+.topic-delete {
+  opacity: 0; font-size: 11px; color: var(--danger); cursor: pointer;
+  transition: opacity 0.2s;
+}
+.syllabus-topic:hover .topic-delete { opacity: 0.7; }
+.topic-delete:hover { opacity: 1 !important; }
+
+.syllabus-add-topic-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 16px; color: var(--accent); font-size: 12px;
+  cursor: pointer; transition: background 0.2s;
+  border-top: 1px solid var(--border);
+}
+.syllabus-add-topic-btn:hover { background: rgba(99,102,241,0.08); }
+
+/* ---- Timetable View Mode ---- */
+.tt-mode-toggle { display: flex; gap: 4px; background: var(--bg-input); border-radius: var(--radius-full); padding: 3px; }
+.tt-mode-btn {
+  padding: 6px 14px; border-radius: var(--radius-full); font-size: 12px;
+  font-weight: 500; color: var(--text-secondary); transition: all 0.2s;
+}
+.tt-mode-btn.active { background: var(--accent); color: #fff; }
+
+.tt-view-cards { display: flex; flex-direction: column; gap: 10px; }
+.tt-day-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-md); overflow: hidden;
+}
+.tt-day-card-header {
+  padding: 10px 16px; font-weight: 700; font-size: 13px;
+  background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.tt-day-count { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+.tt-day-classes { display: flex; flex-direction: column; }
+.tt-view-class {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.tt-view-class:last-child { border-bottom: none; }
+.tt-view-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.tt-view-info { flex: 1; }
+.tt-view-name { font-size: 13px; font-weight: 600; }
+.tt-view-meta { font-size: 11px; color: var(--text-muted); }
+.tt-view-time { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+.tt-no-class { padding: 16px; text-align: center; color: var(--text-muted); font-size: 12px; }
+
 @media (max-width: 400px) {
   .att-bulk-actions { flex-direction: column; }
   .btn-bulk { width: 100%; }
   .asgn-column { flex: 0 0 220px; }
   .quick-share-bar { display: none; }
+}
+
+/* ---- Mobile keyboard fixes ---- */
+@media (max-width: 768px) {
+  /* When virtual keyboard is open, adjust fixed elements */
+  .chat-input-area {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+  }
+
+  /* Ensure inputs are always tappable and keyboard shows */
+  input[type="text"],
+  input[type="search"],
+  input[type="date"],
+  input[type="time"],
+  input[type="password"],
+  textarea,
+  select {
+    font-size: 16px !important; /* Prevents iOS zoom */
+    border-radius: 8px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  /* Make sure tap targets are large enough (48px min) */
+  .att-status-btn,
+  .nav-btn,
+  .icon-btn,
+  .icon-btn-sm {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Handle iOS safe areas */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  #bottom-nav {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .chat-input-area {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
 }

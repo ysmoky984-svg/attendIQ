@@ -21,7 +21,8 @@ AttendIQ.KEYS = {
   ASSIGNMENTS: 'iq_assignments',
   NOTICES: 'iq_notices',
   GEMINI_KEY: 'iq_geminiKey',
-  FIRST_RUN: 'iq_firstRun'
+  FIRST_RUN: 'iq_firstRun',
+  SYLLABUS: 'iq_syllabus'
 };
 
 AttendIQ.DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -227,7 +228,13 @@ AttendIQ.utils = (function() {
     // Hide all modals first
     document.querySelectorAll('.modal').forEach(function(m) { m.classList.add('hidden'); });
     var modal = document.getElementById(modalId);
-    if (modal) modal.classList.remove('hidden');
+    if (modal) {
+      modal.classList.remove('hidden');
+      setTimeout(function() {
+        var firstInput = modal.querySelector('input[type="text"], input[type="date"], textarea, select');
+        if (firstInput) { firstInput.focus(); firstInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      }, 300);
+    }
   }
 
   function hideModal() {
@@ -591,6 +598,7 @@ AttendIQ.router = (function() {
       case 'calendar': AttendIQ.calendar.render(); break;
       case 'timetable': AttendIQ.timetable.render(); break;
       case 'assignments': if (AttendIQ.assignments) AttendIQ.assignments.render(); break;
+      case 'syllabus': if (AttendIQ.syllabus) AttendIQ.syllabus.render(); break;
       case 'settings': AttendIQ.settings.render(); break;
     }
 
@@ -611,6 +619,7 @@ AttendIQ.router = (function() {
     } else {
       navigate('dashboard');
     }
+    
     window.addEventListener('hashchange', function() {
       var h = window.location.hash.replace('#', '');
       if (h && h !== current) navigate(h);
@@ -1082,26 +1091,66 @@ AttendIQ.timetable = (function() {
   var u = AttendIQ.utils;
   var d = AttendIQ.data;
   var DAYS_USED = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-  var TIME_SLOTS = ['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00'];
+  var mode = 'view';
 
-  function render() {
+  function renderView() {
+    var timetable = d.getTimetable();
+    var subjects = d.getSubjects();
+    var groups = d.getGroups();
+
+    var grid = document.getElementById('tt-grid');
+    if (!grid) return;
+    grid.className = 'tt-view-wrap';
+
+    var html = '<div class="tt-view-cards">';
+    DAYS_USED.forEach(function(day) {
+      var dayClasses = timetable.filter(function(t) { return t.day === day; });
+      dayClasses.sort(function(a, b) { return a.slot.localeCompare(b.slot); });
+      
+      html += '<div class="tt-day-card">';
+      html += '<div class="tt-day-card-header">';
+      html += '<span>' + day + '</span>';
+      html += '<span class="tt-day-count">' + dayClasses.length + ' Classes</span>';
+      html += '</div>';
+      
+      html += '<div class="tt-day-classes">';
+      if (dayClasses.length === 0) {
+        html += '<div class="tt-no-class">No classes scheduled</div>';
+      } else {
+        dayClasses.forEach(function(entry) {
+          var sub = subjects.find(function(s) { return s.id === entry.subjectId; });
+          var grp = entry.groupId ? groups.find(function(g) { return g.id === entry.groupId; }) : null;
+          var groupLabel = grp ? grp.name : '';
+          var color = sub ? sub.color : '#6366f1';
+          
+          html += '<div class="tt-view-class">';
+          html += '<div class="tt-view-dot" style="background:' + color + '"></div>';
+          html += '<div class="tt-view-info">';
+          html += '<div class="tt-view-name">' + (sub ? sub.name : '?') + '</div>';
+          var meta = [];
+          if (sub && sub.code) meta.push(sub.code);
+          if (groupLabel) meta.push(groupLabel);
+          if (meta.length > 0) html += '<div class="tt-view-meta">' + meta.join(' • ') + '</div>';
+          html += '</div>';
+          html += '<div class="tt-view-time">' + formatSlot12(entry.slot) + '</div>';
+          html += '</div>';
+        });
+      }
+      html += '</div></div>';
+    });
+    html += '</div>';
+    grid.innerHTML = html;
+  }
+
+  function renderGrid() {
     var timetable = d.getTimetable();
     var subjects = d.getSubjects();
     var groups = d.getGroups();
     var myGroup = d.getMyGroup();
 
-    // Group selector
-    var groupSel = document.getElementById('tt-group-selector');
-    if (groupSel) {
-      groupSel.innerHTML = '<option value="">All Batches</option>' +
-        groups.map(function(g) {
-          return '<option value="' + g.id + '"' + (g.id === myGroup ? ' selected' : '') + '>' + g.name + '</option>';
-        }).join('');
-    }
-
-    // Build grid
     var grid = document.getElementById('tt-grid');
     if (!grid) return;
+    grid.className = 'tt-grid';
 
     var html = '';
     // Header row
@@ -1159,6 +1208,26 @@ AttendIQ.timetable = (function() {
     });
   }
 
+  function render() {
+    var groups = d.getGroups();
+    var myGroup = d.getMyGroup();
+
+    // Group selector
+    var groupSel = document.getElementById('tt-group-selector');
+    if (groupSel) {
+      groupSel.innerHTML = '<option value="">All Batches</option>' +
+        groups.map(function(g) {
+          return '<option value="' + g.id + '"' + (g.id === myGroup ? ' selected' : '') + '>' + g.name + '</option>';
+        }).join('');
+    }
+
+    if (mode === 'view') {
+      renderView();
+    } else {
+      renderGrid();
+    }
+  }
+
   function openAddModal(day, slot) {
     var subjects = d.getSubjects();
     var groups = d.getGroups();
@@ -1210,6 +1279,15 @@ AttendIQ.timetable = (function() {
     if (groupSel) groupSel.addEventListener('change', function() {
       d.setMyGroup(groupSel.value);
       render();
+    });
+
+    document.querySelectorAll('.tt-mode-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.tt-mode-btn').forEach(function(b) { b.classList.remove('active'); });
+        this.classList.add('active');
+        mode = this.getAttribute('data-mode');
+        render();
+      });
     });
   }
 
@@ -1270,6 +1348,7 @@ AttendIQ.settings = (function() {
     }
 
     // Groups list
+    var groups = d.getGroups();
     var grpList = document.getElementById('settings-groups-list');
     if (grpList) {
       if (groups.length === 0) {
@@ -1651,7 +1730,8 @@ AttendIQ.demo = (function() {
     ];
     d.save(AttendIQ.KEYS.ASSIGNMENTS, assignments);
 
-    // Mark as loaded
+    if (AttendIQ.syllabus) AttendIQ.syllabus.loadDemo();
+
     d.save(AttendIQ.KEYS.FIRST_RUN, true);
   }
 
@@ -1701,10 +1781,18 @@ AttendIQ.demo = (function() {
     AttendIQ.timetable.init();
     AttendIQ.settings.init();
 
+    // Mobile keyboard scroll-into-view fix
+    document.querySelectorAll('input, textarea, select').forEach(function(el) {
+      el.addEventListener('focus', function() {
+        setTimeout(function() { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300);
+      });
+    });
+
     // Initialize AI module (if loaded)
     setTimeout(function() {
       if (AttendIQ.ai && AttendIQ.ai.init) AttendIQ.ai.init();
       if (AttendIQ.assignments && AttendIQ.assignments.init) AttendIQ.assignments.init();
+      if (AttendIQ.syllabus && AttendIQ.syllabus.init) AttendIQ.syllabus.init();
     }, 100);
   });
 }());
